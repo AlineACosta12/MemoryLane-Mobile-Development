@@ -1,9 +1,14 @@
 package com.aline.memorylane
 
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+
 // Data class that holds all the information about one memory
+@Entity(tableName = "memories")
 data class Memory(
 
     // Unique number for each memory (0 by default)
+    @PrimaryKey
     val id: Int = 0,
 
     // Title of the memory

@@ -76,7 +76,8 @@ fun HomeScreen(
     val nearbyMemories = memoryDistances
         .filter { it.second <= 2000f }
         .map { it.first }
-    // First memory within 150 m - means the user is back at that place
+    // First memory within 150 m - means the user is
+    // back at that place
     val returnedMemory = memoryDistances
         .firstOrNull { it.second <= 150f }
         ?.first
