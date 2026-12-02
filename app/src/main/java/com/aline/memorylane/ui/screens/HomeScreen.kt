@@ -156,12 +156,12 @@ fun HomeScreen(
 
             Spacer(Modifier.height(10.dp))
 
-            // Show all memories, newest first (reversed list)
+            // Show the five most recent memories
             Column(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                SampleMemories.memories.asReversed().forEach { memory ->
-                    MemoryCard(
+                SampleMemories.memories.asReversed().take(5).forEach { memory ->
+                MemoryCard(
                         memory = memory,
                         onOpen = { onOpenMemory(memory.id) }
                     )
