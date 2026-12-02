@@ -17,6 +17,8 @@ import androidx.core.content.ContextCompat
 import com.aline.memorylane.sensors.location.LocationHelper
 import com.aline.memorylane.ui.screens.HomeScreen
 import com.aline.memorylane.ui.theme.MemoryLaneTheme
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 
 // Main activity - the first screen the user sees (home screen)
 class MainActivity : AppCompatActivity() {
@@ -83,6 +85,10 @@ class MainActivity : AppCompatActivity() {
         // Let the app draw behind the status bar and navigation bar
         enableEdgeToEdge()
 
+        // Load saved memories when the app starts
+        lifecycleScope.launch {
+            SampleMemories.loadFromDatabase(this@MainActivity)
+        }
         setContent {
             MemoryLaneTheme {
                 HomeScreen(

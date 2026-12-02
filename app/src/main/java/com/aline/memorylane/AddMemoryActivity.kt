@@ -13,6 +13,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import com.aline.memorylane.ui.screens.AddMemoryScreen
 import com.aline.memorylane.ui.theme.MemoryLaneTheme
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
+import com.aline.memorylane.data.MemoryDatabase
 
 // Activity for adding a new memory or editing an existing one
 class AddMemoryActivity : AppCompatActivity() {
@@ -61,23 +64,37 @@ class AddMemoryActivity : AppCompatActivity() {
                                 photoUri = photoUri
                             )
                             // Check if this memory is already in the list
-                            val index = SampleMemories.memories.indexOfFirst { it.id == id }
-                            if (index == -1) {
-                                // Not in the list - add it as a new memory
-                                SampleMemories.memories.add(memory)
-                            } else {
-                                // Already in the list - replace the old version
-                                SampleMemories.memories[index] = memory
-                            }
-                            // Show a short message to the user
-                            Toast.makeText(
-                                this@AddMemoryActivity,
-                                if (memoryToEdit == null) "Memory saved!" else "Memory updated!",
-                                Toast.LENGTH_SHORT
-                            ).show()
+                            lifecycleScope.launch {
+                                val dao = MemoryDatabase
+                                    .getInstance(this@AddMemoryActivity)
+                                    .memoryDao()
 
-                            // Close the screen and go back
-                            finish()
+                                // Save the memory in Room
+                                if (memoryToEdit == null) {
+                                    dao.insertMemory(memory)
+                                } else {
+                                    dao.updateMemory(memory)
+                                }
+
+                                // Update the list used by Compose
+                                val index = SampleMemories.memories.indexOfFirst {
+                                    it.id == id
+                                }
+
+                                if (index == -1) {
+                                    SampleMemories.memories.add(memory)
+                                } else {
+                                    SampleMemories.memories[index] = memory
+                                }
+
+                                Toast.makeText(
+                                    this@AddMemoryActivity,
+                                    if (memoryToEdit == null) "Memory saved!" else "Memory updated!",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+
+                                finish()
+                            }
                         }
                     )
                 }

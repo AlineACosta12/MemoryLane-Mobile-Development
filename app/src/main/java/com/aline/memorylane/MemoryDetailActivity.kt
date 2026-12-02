@@ -21,6 +21,9 @@ import androidx.compose.ui.Modifier
 import com.aline.memorylane.sensors.location.LocationHelper
 import com.aline.memorylane.ui.screens.MemoryDetailScreen
 import com.aline.memorylane.ui.theme.MemoryLaneTheme
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
+import com.aline.memorylane.data.MemoryDatabase
 
 // Activity that shows the details of one memory
 // Handles edit, delete, open in maps, open compass and share
@@ -128,11 +131,21 @@ class MemoryDetailActivity : AppCompatActivity() {
                                 .setMessage("Are you sure you want to delete this memory?")
                                 .setNegativeButton("Cancel", null)
                                 .setPositiveButton("Delete") { _, _ ->
-                                    // Remove the memory from the list and close the screen
-                                    SampleMemories.memories.removeAll {
-                                        it.id == memory.id
+                                    lifecycleScope.launch {
+                                        // Delete the memory from Room
+                                        val dao = MemoryDatabase
+                                            .getInstance(this@MemoryDetailActivity)
+                                            .memoryDao()
+
+                                        dao.deleteMemory(memory)
+
+                                        // Update the list shown in the app
+                                        SampleMemories.memories.removeAll {
+                                            it.id == memory.id
+                                        }
+
+                                        finish()
                                     }
-                                    finish()
                                 }
                                 .show()
                         },

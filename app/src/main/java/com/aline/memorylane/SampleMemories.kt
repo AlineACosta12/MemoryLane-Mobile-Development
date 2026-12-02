@@ -1,6 +1,8 @@
 package com.aline.memorylane
 
 import androidx.compose.runtime.mutableStateListOf
+import android.content.Context
+import com.aline.memorylane.data.MemoryDatabase
 
 object SampleMemories {
     // Sample memories used until persistent storage is implemented
@@ -31,4 +33,32 @@ object SampleMemories {
             category = "Milestone"
         )
     )
+    // Load memories from the Room database
+    suspend fun loadFromDatabase(context: Context) {
+        val dao = MemoryDatabase.getInstance(context).memoryDao()
+
+        // Add sample memories only on the first launch
+        val preferences = context.getSharedPreferences(
+            "memory_lane",
+            Context.MODE_PRIVATE
+        )
+
+        if (!preferences.getBoolean("samples_added", false)) {
+            if (dao.getAllMemories().isEmpty()) {
+                memories.forEach { memory ->
+                    dao.insertMemory(memory)
+                }
+            }
+
+            preferences.edit()
+                .putBoolean("samples_added", true)
+                .apply()
+        }
+
+        // Replace the temporary list with the saved data
+        val savedMemories = dao.getAllMemories()
+
+        memories.clear()
+        memories.addAll(savedMemories)
+    }
 }
