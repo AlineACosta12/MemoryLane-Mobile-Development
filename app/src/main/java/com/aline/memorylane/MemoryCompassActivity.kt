@@ -25,12 +25,15 @@ import com.aline.memorylane.sensors.location.LocationHelper
 import com.aline.memorylane.sensors.orientation.OrientationSensor
 import com.aline.memorylane.ui.screens.MemoryCompassScreen
 import com.aline.memorylane.ui.theme.MemoryLaneTheme
+import android.location.LocationListener
 
 // Activity for the Memory Compass
 // Uses GPS and the orientation sensor to point the user towards a saved memory
 class MemoryCompassActivity : AppCompatActivity() {
     // Sensor that tells us which way the phone is facing
     private lateinit var orientationSensor: OrientationSensor
+    // Receives location updates while the compass is open
+    private var locationListener: LocationListener? = null
     // These use mutableStateOf so the screen updates when they change
     private var heading by mutableStateOf<Float?>(null)           // direction the phone is facing
     private var currentLocation by mutableStateOf<Location?>(null) // user's GPS location
@@ -100,12 +103,6 @@ class MemoryCompassActivity : AppCompatActivity() {
                 }
             }
         }
-        // Only ask for the location if the memory actually has coordinates
-        if (selectedMemory?.latitude != null &&
-            selectedMemory?.longitude != null
-        ) {
-            requestCurrentLocation()
-        }
     }
 
     // Checks if we already have location permission, and asks for it if not
@@ -138,22 +135,20 @@ class MemoryCompassActivity : AppCompatActivity() {
 
     // Gets the user's current GPS location once
     private fun readCurrentLocation() {
-        LocationHelper.getCurrentLocation(this) { location ->
-            currentLocation = location
-            if (location != null) {
-                Toast.makeText(
-                    this@MemoryCompassActivity,
-                    "GPS location received",
-                    Toast.LENGTH_SHORT
-                ).show()
-                // We have a location now, so work out the compass direction
+
+        // Listen for changes in the phone's location
+        if (locationListener == null) {
+            locationListener = LocationHelper.startLocationUpdates(this) { location ->
+                currentLocation = location
                 updateCompass()
-            } else {
-                Toast.makeText(
-                    this,
-                    "Could not get current location",
-                    Toast.LENGTH_SHORT
-                ).show()
+            }
+        }
+
+        // Get the current location immediately
+        LocationHelper.getCurrentLocation(this) { location ->
+            if (location != null) {
+                currentLocation = location
+                updateCompass()
             }
         }
     }
@@ -188,11 +183,24 @@ class MemoryCompassActivity : AppCompatActivity() {
                 Toast.LENGTH_SHORT
             ).show()
         }
+
+        if (selectedMemory?.latitude != null &&
+            selectedMemory?.longitude != null
+        ) {
+            requestCurrentLocation()
+        }
     }
 
     // Stop the sensor when leaving the screen to save battery
     override fun onPause() {
         orientationSensor.stop()
+
+        // Stop location updates to save battery
+        locationListener?.let {
+            LocationHelper.stopLocationUpdates(this, it)
+        }
+        locationListener = null
+
         super.onPause()
     }
 }
