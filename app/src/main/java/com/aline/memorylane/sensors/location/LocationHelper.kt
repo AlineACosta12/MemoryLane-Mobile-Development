@@ -42,19 +42,20 @@ object LocationHelper {
         // Network (wifi/mobile) is tried first because it's usually faster,
         // then GPS. If neither works, return null and stop.
         val provider = when {
-            coarseGranted &&
-                    manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER) ->
-                LocationManager.NETWORK_PROVIDER
-
             fineGranted &&
                     manager.isProviderEnabled(LocationManager.GPS_PROVIDER) ->
                 LocationManager.GPS_PROVIDER
+
+            coarseGranted &&
+                    manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER) ->
+                LocationManager.NETWORK_PROVIDER
 
             else -> {
                 onResult(null)
                 return
             }
         }
+
         // Ask for the current location
         // The result comes back on the main thread so we can update the UI
         try {
@@ -96,12 +97,12 @@ object LocationHelper {
         // Pick a provider - network first, then GPS
         // If neither is available, return null
         val provider = when {
+            fine && manager.isProviderEnabled(LocationManager.GPS_PROVIDER) ->
+                LocationManager.GPS_PROVIDER
+
             (fine || coarse) &&
                     manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER) ->
                 LocationManager.NETWORK_PROVIDER
-
-            fine && manager.isProviderEnabled(LocationManager.GPS_PROVIDER) ->
-                LocationManager.GPS_PROVIDER
 
             else -> return null
         }
