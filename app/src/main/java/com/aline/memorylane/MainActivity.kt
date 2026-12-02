@@ -24,6 +24,7 @@ import kotlinx.coroutines.launch
 class MainActivity : AppCompatActivity() {
     // The user's current location
     private var currentLocation by mutableStateOf<Location?>(null)
+    private var locationPermissionGranted by mutableStateOf<Boolean?>(null)
     // Listener that receives location updates
     private var locationListener: LocationListener? = null
     // Asks the user for location permission
@@ -31,8 +32,13 @@ class MainActivity : AppCompatActivity() {
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { permissions ->
-        if (permissions.values.any { it }) {
+        val granted = permissions.values.any { it }
+        locationPermissionGranted = granted
+
+        if (granted) {
             loadLocation()
+        } else {
+            currentLocation = null
         }
     }
 
@@ -78,6 +84,11 @@ class MainActivity : AppCompatActivity() {
                 )
             )
         }
+        locationPermissionGranted = fine || coarse
+
+        if (!fine && !coarse) {
+            currentLocation = null
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -122,7 +133,8 @@ class MainActivity : AppCompatActivity() {
                         startActivity(intent)
                     },
                     // Pass the location so the home screen can show nearby memories
-                    currentLocation = currentLocation
+                    currentLocation = currentLocation,
+                    locationPermissionGranted = locationPermissionGranted
                 )
             }
         }

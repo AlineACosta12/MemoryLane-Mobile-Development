@@ -53,7 +53,8 @@ fun HomeScreen(
     onAddMemory: () -> Unit,
     onViewAll: () -> Unit,
     onOpenMemory: (Int) -> Unit,
-    currentLocation: Location? = null
+    currentLocation: Location? = null,
+    locationPermissionGranted: Boolean? = null
 ) {
     // Work out how far each memory is from the user's current location
     // If we don't have a location yet, this is just an empty list
@@ -114,7 +115,9 @@ fun HomeScreen(
             Spacer(Modifier.height(8.dp))
 
             // Show a different message depending on the location state
-            if (currentLocation == null) {
+            if (locationPermissionGranted == false) {
+                Text("Location permission denied. Enable it in Settings to find nearby memories.")
+            } else if (currentLocation == null) {
                 Text("Waiting for current location...")
             } else if (nearbyMemories.isEmpty()) {
                 Text("No memories nearby.")
