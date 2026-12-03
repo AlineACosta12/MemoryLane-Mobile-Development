@@ -53,6 +53,10 @@ fun AllMemoriesScreen(
         mutableStateOf("All categories")
     }
 
+    var searchQuery by rememberSaveable {
+        mutableStateOf("")
+    }
+
     var showFavouritesOnly by rememberSaveable {
         mutableStateOf(false)
     }
@@ -75,7 +79,10 @@ fun AllMemoriesScreen(
 
     // Only keep memories that match the chosen category
     // If "All categories" is picked, show everything
+    val query = searchQuery.trim()
+
     val filteredMemories = SampleMemories.memories.filter { memory ->
+
         val matchesCategory =
             selectedCategory == "All categories" ||
                     memory.category == selectedCategory
@@ -83,7 +90,12 @@ fun AllMemoriesScreen(
         val matchesFavourite =
             !showFavouritesOnly || memory.isFavourite
 
-        matchesCategory && matchesFavourite
+        val matchesSearch =
+            query.isEmpty() ||
+                    memory.title.contains(query, ignoreCase = true) ||
+                    memory.description.contains(query, ignoreCase = true)
+
+        matchesCategory && matchesFavourite && matchesSearch
     }
 
     // Main layout of the screen
@@ -110,6 +122,18 @@ fun AllMemoriesScreen(
             )
 
             Spacer(modifier = Modifier.height(24.dp))
+
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                label = { Text("Search memories") },
+                placeholder = { Text("Title or description") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp)
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
 
             // Category filter
             Box(modifier = Modifier.fillMaxWidth()) {
@@ -176,6 +200,9 @@ fun AllMemoriesScreen(
                     item {
                         Text(
                             text = when {
+                                query.isNotEmpty() ->
+                                    "No memories match your search and filters."
+
                                 showFavouritesOnly ->
                                     "No favourite memories match your filters."
 
