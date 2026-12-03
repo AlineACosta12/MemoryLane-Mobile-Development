@@ -24,6 +24,8 @@ import com.aline.memorylane.ui.theme.MemoryLaneTheme
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import com.aline.memorylane.data.MemoryDatabase
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 
 // Activity that shows the details of one memory
 // Handles edit, delete, open in maps, open compass and share
@@ -77,6 +79,8 @@ class MemoryDetailActivity : AppCompatActivity() {
             SampleMemories.memories.first()
         }
 
+        var displayedMemory by mutableStateOf(memory)
+
         // Distance from the user to the memory (null until we know it)
         val distance = mutableStateOf<Float?>(null)
 
@@ -107,7 +111,7 @@ class MemoryDetailActivity : AppCompatActivity() {
                         .systemBarsPadding()
                 ) {
                     MemoryDetailScreen(
-                        memory = memory,
+                        memory = displayedMemory,
                         distanceMeters = distance.value,
                         // Open the Add Memory screen in edit mode
                         onEdit = {
@@ -122,6 +126,30 @@ class MemoryDetailActivity : AppCompatActivity() {
                         // Close this activity and go back
                         onBack = {
                             finish()
+                        },
+
+                        onToggleFavourite = {
+                            val updatedMemory = displayedMemory.copy(
+                                isFavourite = !displayedMemory.isFavourite
+                            )
+
+                            lifecycleScope.launch {
+                                val dao = MemoryDatabase
+                                    .getInstance(this@MemoryDetailActivity)
+                                    .memoryDao()
+
+                                dao.updateMemory(updatedMemory)
+
+                                val index = SampleMemories.memories.indexOfFirst {
+                                    it.id == updatedMemory.id
+                                }
+
+                                if (index != -1) {
+                                    SampleMemories.memories[index] = updatedMemory
+                                }
+
+                                displayedMemory = updatedMemory
+                            }
                         },
 
                         // Ask the user to confirm before deleting

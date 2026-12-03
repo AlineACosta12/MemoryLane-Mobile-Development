@@ -19,6 +19,7 @@ import com.aline.memorylane.ui.screens.HomeScreen
 import com.aline.memorylane.ui.theme.MemoryLaneTheme
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
+import com.aline.memorylane.data.MemoryDatabase
 
 // Main activity - the first screen the user sees (home screen)
 class MainActivity : AppCompatActivity() {
@@ -131,6 +132,34 @@ class MainActivity : AppCompatActivity() {
                         // Send the memory id so the detail screen knows which one to show
                         intent.putExtra("memory_id", memoryId)
                         startActivity(intent)
+                    },
+
+                    onToggleFavourite = { memoryId ->
+                        val memory = SampleMemories.memories.find {
+                            it.id == memoryId
+                        }
+
+                        if (memory != null) {
+                            val updatedMemory = memory.copy(
+                                isFavourite = !memory.isFavourite
+                            )
+
+                            lifecycleScope.launch {
+                                val dao = MemoryDatabase
+                                    .getInstance(this@MainActivity)
+                                    .memoryDao()
+
+                                dao.updateMemory(updatedMemory)
+
+                                val index = SampleMemories.memories.indexOfFirst {
+                                    it.id == memoryId
+                                }
+
+                                if (index != -1) {
+                                    SampleMemories.memories[index] = updatedMemory
+                                }
+                            }
+                        }
                     },
                     // Pass the location so the home screen can show nearby memories
                     currentLocation = currentLocation,

@@ -39,6 +39,7 @@ import com.aline.memorylane.SampleMemories
 import com.aline.memorylane.ui.components.MemoryHeader
 import com.aline.memorylane.ui.components.MemoryPhoto
 import com.aline.memorylane.ui.theme.MemoryLaneTheme
+import androidx.compose.material3.FilterChip
 
 // Screen that shows a list of all saved memories
 // The user can filter the list by category and tap a memory to open it
@@ -50,6 +51,10 @@ fun AllMemoriesScreen(
     // The category currently picked in the filter (starts with all of them)
     var selectedCategory by rememberSaveable {
         mutableStateOf("All categories")
+    }
+
+    var showFavouritesOnly by rememberSaveable {
+        mutableStateOf(false)
     }
 
     // Controls if the filter dropdown is open or closed
@@ -71,8 +76,14 @@ fun AllMemoriesScreen(
     // Only keep memories that match the chosen category
     // If "All categories" is picked, show everything
     val filteredMemories = SampleMemories.memories.filter { memory ->
-        selectedCategory == "All categories" ||
-                memory.category == selectedCategory
+        val matchesCategory =
+            selectedCategory == "All categories" ||
+                    memory.category == selectedCategory
+
+        val matchesFavourite =
+            !showFavouritesOnly || memory.isFavourite
+
+        matchesCategory && matchesFavourite
     }
 
     // Main layout of the screen
@@ -142,6 +153,16 @@ fun AllMemoriesScreen(
                 }
             }
 
+            FilterChip(
+                selected = showFavouritesOnly,
+                onClick = {
+                    showFavouritesOnly = !showFavouritesOnly
+                },
+                label = {
+                    Text("♥ Favourites only")
+                }
+            )
+
             Spacer(modifier = Modifier.height(20.dp))
 
             // Scrollable memory list
@@ -154,7 +175,16 @@ fun AllMemoriesScreen(
                 if (filteredMemories.isEmpty()) {
                     item {
                         Text(
-                            text = "No memories found in this category.",
+                            text = when {
+                                showFavouritesOnly ->
+                                    "No favourite memories match your filters."
+
+                                selectedCategory != "All categories" ->
+                                    "No memories found in this category."
+
+                                else ->
+                                    "No memories saved yet."
+                            },
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier

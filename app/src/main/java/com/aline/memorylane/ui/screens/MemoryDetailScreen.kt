@@ -31,6 +31,7 @@ import com.aline.memorylane.ui.components.MemoryHeader
 import com.aline.memorylane.ui.components.MemoryPhoto
 import com.aline.memorylane.ui.theme.MemoryLaneTheme
 import java.util.Locale
+import androidx.compose.material3.TextButton
 
 // Screen that shows all the details of one memory
 // From here the user can open maps, the compass, edit, delete or share the memory
@@ -43,7 +44,8 @@ fun MemoryDetailScreen(
     onShare: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
-    distanceMeters: Float? = null
+    distanceMeters: Float? = null,
+    onToggleFavourite: () -> Unit = {}
 ) {
     // True only if the memory has both latitude and longitude saved
     val hasLocation =
@@ -89,6 +91,17 @@ fun MemoryDetailScreen(
                         style = MaterialTheme.typography.headlineSmall,
                         color = MaterialTheme.colorScheme.primary
                     )
+
+                    TextButton(onClick = onToggleFavourite) {
+                        Text(
+                            text = if (memory.isFavourite) {
+                                "♥ Favourite"
+                            } else {
+                                "♡ Add to favourites"
+                            },
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
 
                     Spacer(modifier = Modifier.height(12.dp))
 

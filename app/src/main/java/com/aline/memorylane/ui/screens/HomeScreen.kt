@@ -57,6 +57,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material3.IconButton
 
 // Main home screen of the app
 // Shows memories near the user, recently added memories and buttons to add/view memories
@@ -65,6 +66,7 @@ fun HomeScreen(
     onAddMemory: () -> Unit,
     onViewAll: () -> Unit,
     onOpenMemory: (Int) -> Unit,
+    onToggleFavourite: (Int) -> Unit = {},
     currentLocation: Location? = null,
     locationPermissionGranted: Boolean? = null
 ) {
@@ -286,6 +288,7 @@ fun HomeScreen(
                             NearbyMemoryCard(
                                 memory = memory,
                                 onOpen = { onOpenMemory(memory.id) },
+                                onToggleFavourite = { onToggleFavourite(memory.id) },
                                 distanceMeters = memoryDistances
                                     .firstOrNull { it.first.id == memory.id }
                                     ?.second
@@ -310,9 +313,13 @@ fun HomeScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 SampleMemories.memories.asReversed().take(5).forEach { memory ->
-                MemoryCard(
+                    MemoryCard(
                         memory = memory,
-                        onOpen = { onOpenMemory(memory.id) }
+                        onOpen = { onOpenMemory(memory.id) },
+                        onToggleFavourite = { onToggleFavourite(memory.id) },
+                        distanceMeters = memoryDistances
+                            .firstOrNull { it.first.id == memory.id }
+                            ?.second
                     )
                 }
             }
@@ -347,6 +354,7 @@ fun HomeScreen(
 private fun MemoryCard(
     memory: Memory,
     onOpen: () -> Unit,
+    onToggleFavourite: () -> Unit,
     distanceMeters: Float? = null
 ) {
     Card(
@@ -372,24 +380,47 @@ private fun MemoryCard(
                     .size(88.dp)
                     .clip(RoundedCornerShape(12.dp))
             )
-            Column {
-                Text(
-                    text = memory.title,
-                    style = CardTitleStyle
-                )
+
+            Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = memory.title,
+                        style = CardTitleStyle,
+                        maxLines = 2,
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    IconButton(onClick = onToggleFavourite) {
+                        Text(
+                            text = if (memory.isFavourite) "♥" else "♡",
+                            color = if (memory.isFavourite) {
+                                Color.Red
+                            } else {
+                                MaterialTheme.colorScheme.primary
+                            }
+                        )
+                    }
+                }
 
                 Spacer(modifier = Modifier.height(4.dp))
 
-                // Category and date on one line
                 Text(
                     text = "${memory.category} · ${memory.date}",
                     style = MaterialTheme.typography.bodySmall
                 )
+
                 if (distanceMeters != null) {
                     val distanceText = if (distanceMeters < 1000f) {
                         "${distanceMeters.toInt()} m away"
                     } else {
-                        String.format("%.1f km away", distanceMeters / 1000f)
+                        String.format(
+                            java.util.Locale.US,
+                            "%.1f km away",
+                            distanceMeters / 1000f
+                        )
                     }
 
                     Text(
@@ -407,6 +438,7 @@ private fun MemoryCard(
 private fun NearbyMemoryCard(
     memory: Memory,
     onOpen: () -> Unit,
+    onToggleFavourite: () -> Unit,
     distanceMeters: Float?
 ) {
     Card(
@@ -427,12 +459,24 @@ private fun NearbyMemoryCard(
             )
 
             Column(modifier = Modifier.padding(8.dp)) {
-                Text(
-                    text = memory.title,
-                    style = MaterialTheme.typography.titleSmall,
-                    maxLines = 2
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = memory.title,
+                        style = MaterialTheme.typography.titleSmall,
+                        maxLines = 2,
+                        modifier = Modifier.weight(1f)
+                    )
 
+                    IconButton(onClick = onToggleFavourite) {
+                        Text(
+                            text = if (memory.isFavourite) "♥" else "♡",
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
                 Text(
                     text = memory.category,
                     style = MaterialTheme.typography.bodySmall
