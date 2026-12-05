@@ -98,7 +98,8 @@ fun HomeScreen(
             memory to location.distanceTo(destination)
         }
     } ?: emptyList()
-    // Memories within 2 km of the user
+    // Filter memories using the selected distance radius
+    // Sort nearby memories from closest to furthest
     val nearbyMemories = memoryDistances
         .filter { it.second <= aroundRadius.toFloat() }
         .sortedBy { it.second }

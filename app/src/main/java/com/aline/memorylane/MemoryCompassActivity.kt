@@ -133,7 +133,7 @@ class MemoryCompassActivity : AppCompatActivity() {
         }
     }
 
-    // Gets the user's current GPS location once
+    // Gets the initial location and listens for updates while the compass is active
     private fun readCurrentLocation() {
 
         // Listen for changes in the phone's location

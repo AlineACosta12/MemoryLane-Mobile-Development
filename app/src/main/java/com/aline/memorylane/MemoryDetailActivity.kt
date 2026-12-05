@@ -53,9 +53,8 @@ class MemoryDetailActivity : AppCompatActivity() {
             it.id == memoryId
         }
 
-        // Support the previous navigation format too
-        // If the memory wasn't found by id, build it from the extras that were sent
-        // If there are no extras either, just show the first sample memory
+        // Support the previous navigation format using intent extras
+        // If no matching memory or extras are found, use the first memory in the loaded list
         val memory = selectedMemory ?: if (intent.hasExtra("memoryTitle")) {
             Memory(
                 id = memoryId,

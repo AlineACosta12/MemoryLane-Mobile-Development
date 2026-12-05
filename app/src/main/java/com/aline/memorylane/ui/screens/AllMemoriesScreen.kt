@@ -77,8 +77,8 @@ fun AllMemoriesScreen(
         "Special Place"
     )
 
-    // Only keep memories that match the chosen category
-    // If "All categories" is picked, show everything
+    // Filter memories by category, favourites and search text
+    // A memory must match all active filters to be displayed
     val query = searchQuery.trim()
 
     val filteredMemories = SampleMemories.memories.filter { memory ->

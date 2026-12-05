@@ -5,7 +5,8 @@ import android.content.Context
 import com.aline.memorylane.data.MemoryDatabase
 
 object SampleMemories {
-    // Sample memories used until persistent storage is implemented
+    // Observable list used by Compose, initially containing sample memories
+    // Saved memories are loaded from the Room database when the app starts
     val memories = mutableStateListOf(
         Memory(
             id = 1,

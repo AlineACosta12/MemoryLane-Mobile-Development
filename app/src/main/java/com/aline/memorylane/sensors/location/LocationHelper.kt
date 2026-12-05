@@ -93,7 +93,8 @@ object LocationHelper {
             context,
             Manifest.permission.ACCESS_COARSE_LOCATION
         ) == PackageManager.PERMISSION_GRANTED
-        // Pick a provider - network first, then GPS
+        // Prefer GPS for location updates when precise permission is granted
+        // Fall back to the network provider if GPS is unavailable
         // If neither is available, return null
         val provider = when {
             fine && manager.isProviderEnabled(LocationManager.GPS_PROVIDER) ->
