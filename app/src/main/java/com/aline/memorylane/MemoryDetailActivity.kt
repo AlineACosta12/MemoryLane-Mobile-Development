@@ -21,6 +21,11 @@ import androidx.compose.ui.Modifier
 import com.aline.memorylane.sensors.location.LocationHelper
 import com.aline.memorylane.ui.screens.MemoryDetailScreen
 import com.aline.memorylane.ui.theme.MemoryLaneTheme
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
+import com.aline.memorylane.data.MemoryDatabase
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 
 // Activity that shows the details of one memory
 // Handles edit, delete, open in maps, open compass and share
@@ -48,9 +53,8 @@ class MemoryDetailActivity : AppCompatActivity() {
             it.id == memoryId
         }
 
-        // Support the previous navigation format too
-        // If the memory wasn't found by id, build it from the extras that were sent
-        // If there are no extras either, just show the first sample memory
+        // Support the previous navigation format using intent extras
+        // If no matching memory or extras are found, use the first memory in the loaded list
         val memory = selectedMemory ?: if (intent.hasExtra("memoryTitle")) {
             Memory(
                 id = memoryId,
@@ -73,6 +77,8 @@ class MemoryDetailActivity : AppCompatActivity() {
         } else {
             SampleMemories.memories.first()
         }
+
+        var displayedMemory by mutableStateOf(memory)
 
         // Distance from the user to the memory (null until we know it)
         val distance = mutableStateOf<Float?>(null)
@@ -104,7 +110,7 @@ class MemoryDetailActivity : AppCompatActivity() {
                         .systemBarsPadding()
                 ) {
                     MemoryDetailScreen(
-                        memory = memory,
+                        memory = displayedMemory,
                         distanceMeters = distance.value,
                         // Open the Add Memory screen in edit mode
                         onEdit = {
@@ -121,6 +127,30 @@ class MemoryDetailActivity : AppCompatActivity() {
                             finish()
                         },
 
+                        onToggleFavourite = {
+                            val updatedMemory = displayedMemory.copy(
+                                isFavourite = !displayedMemory.isFavourite
+                            )
+
+                            lifecycleScope.launch {
+                                val dao = MemoryDatabase
+                                    .getInstance(this@MemoryDetailActivity)
+                                    .memoryDao()
+
+                                dao.updateMemory(updatedMemory)
+
+                                val index = SampleMemories.memories.indexOfFirst {
+                                    it.id == updatedMemory.id
+                                }
+
+                                if (index != -1) {
+                                    SampleMemories.memories[index] = updatedMemory
+                                }
+
+                                displayedMemory = updatedMemory
+                            }
+                        },
+
                         // Ask the user to confirm before deleting
                         onDelete = {
                             AlertDialog.Builder(this@MemoryDetailActivity)
@@ -128,11 +158,21 @@ class MemoryDetailActivity : AppCompatActivity() {
                                 .setMessage("Are you sure you want to delete this memory?")
                                 .setNegativeButton("Cancel", null)
                                 .setPositiveButton("Delete") { _, _ ->
-                                    // Remove the memory from the list and close the screen
-                                    SampleMemories.memories.removeAll {
-                                        it.id == memory.id
+                                    lifecycleScope.launch {
+                                        // Delete the memory from Room
+                                        val dao = MemoryDatabase
+                                            .getInstance(this@MemoryDetailActivity)
+                                            .memoryDao()
+
+                                        dao.deleteMemory(memory)
+
+                                        // Update the list shown in the app
+                                        SampleMemories.memories.removeAll {
+                                            it.id == memory.id
+                                        }
+
+                                        finish()
                                     }
-                                    finish()
                                 }
                                 .show()
                         },

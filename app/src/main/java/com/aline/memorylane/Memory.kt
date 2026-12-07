@@ -1,9 +1,14 @@
 package com.aline.memorylane
 
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+
 // Data class that holds all the information about one memory
+@Entity(tableName = "memories")
 data class Memory(
 
     // Unique number for each memory (0 by default)
+    @PrimaryKey
     val id: Int = 0,
 
     // Title of the memory
@@ -18,11 +23,11 @@ data class Memory(
     // Category chosen by the user
     val category: String,
 
-    // Location of the memory (can be null if no location was added)
+    // Saved GPS coordinates (nullable in the model, but required by the Add Memory form)
     val latitude: Double? = null,
     val longitude: Double? = null,
 
-    // Distance in metres to remind the user of this memory when nearby
+    // Stored rediscovery radius; You're Back Here currently uses a fixed 150 m threshold
     val rediscoveryRadius: Int = 500,
 
     // True if the user marked this memory as a favourite

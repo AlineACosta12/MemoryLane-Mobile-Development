@@ -17,11 +17,15 @@ import androidx.core.content.ContextCompat
 import com.aline.memorylane.sensors.location.LocationHelper
 import com.aline.memorylane.ui.screens.HomeScreen
 import com.aline.memorylane.ui.theme.MemoryLaneTheme
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
+import com.aline.memorylane.data.MemoryDatabase
 
 // Main activity - the first screen the user sees (home screen)
 class MainActivity : AppCompatActivity() {
     // The user's current location
     private var currentLocation by mutableStateOf<Location?>(null)
+    private var locationPermissionGranted by mutableStateOf<Boolean?>(null)
     // Listener that receives location updates
     private var locationListener: LocationListener? = null
     // Asks the user for location permission
@@ -29,8 +33,13 @@ class MainActivity : AppCompatActivity() {
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { permissions ->
-        if (permissions.values.any { it }) {
+        val granted = permissions.values.any { it }
+        locationPermissionGranted = granted
+
+        if (granted) {
             loadLocation()
+        } else {
+            currentLocation = null
         }
     }
 
@@ -76,6 +85,11 @@ class MainActivity : AppCompatActivity() {
                 )
             )
         }
+        locationPermissionGranted = fine || coarse
+
+        if (!fine && !coarse) {
+            currentLocation = null
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -83,6 +97,10 @@ class MainActivity : AppCompatActivity() {
         // Let the app draw behind the status bar and navigation bar
         enableEdgeToEdge()
 
+        // Load saved memories when the app starts
+        lifecycleScope.launch {
+            SampleMemories.loadFromDatabase(this@MainActivity)
+        }
         setContent {
             MemoryLaneTheme {
                 HomeScreen(
@@ -115,8 +133,37 @@ class MainActivity : AppCompatActivity() {
                         intent.putExtra("memory_id", memoryId)
                         startActivity(intent)
                     },
+
+                    onToggleFavourite = { memoryId ->
+                        val memory = SampleMemories.memories.find {
+                            it.id == memoryId
+                        }
+
+                        if (memory != null) {
+                            val updatedMemory = memory.copy(
+                                isFavourite = !memory.isFavourite
+                            )
+
+                            lifecycleScope.launch {
+                                val dao = MemoryDatabase
+                                    .getInstance(this@MainActivity)
+                                    .memoryDao()
+
+                                dao.updateMemory(updatedMemory)
+
+                                val index = SampleMemories.memories.indexOfFirst {
+                                    it.id == memoryId
+                                }
+
+                                if (index != -1) {
+                                    SampleMemories.memories[index] = updatedMemory
+                                }
+                            }
+                        }
+                    },
                     // Pass the location so the home screen can show nearby memories
-                    currentLocation = currentLocation
+                    currentLocation = currentLocation,
+                    locationPermissionGranted = locationPermissionGranted
                 )
             }
         }

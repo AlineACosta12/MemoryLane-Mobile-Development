@@ -42,7 +42,7 @@ object LocationHelper {
         // Network (wifi/mobile) is tried first because it's usually faster,
         // then GPS. If neither works, return null and stop.
         val provider = when {
-            coarseGranted &&
+            (fineGranted || coarseGranted) &&
                     manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER) ->
                 LocationManager.NETWORK_PROVIDER
 
@@ -93,15 +93,16 @@ object LocationHelper {
             context,
             Manifest.permission.ACCESS_COARSE_LOCATION
         ) == PackageManager.PERMISSION_GRANTED
-        // Pick a provider - network first, then GPS
+        // Prefer GPS for location updates when precise permission is granted
+        // Fall back to the network provider if GPS is unavailable
         // If neither is available, return null
         val provider = when {
+            fine && manager.isProviderEnabled(LocationManager.GPS_PROVIDER) ->
+                LocationManager.GPS_PROVIDER
+
             (fine || coarse) &&
                     manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER) ->
                 LocationManager.NETWORK_PROVIDER
-
-            fine && manager.isProviderEnabled(LocationManager.GPS_PROVIDER) ->
-                LocationManager.GPS_PROVIDER
 
             else -> return null
         }

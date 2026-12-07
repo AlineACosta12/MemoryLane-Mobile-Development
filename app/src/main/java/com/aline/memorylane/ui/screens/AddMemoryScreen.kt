@@ -77,7 +77,18 @@ fun AddMemoryScreen(
 
     // Message shown in the location box
     var locationStatus by rememberSaveable {
-        mutableStateOf("Location will be available when GPS is connected.")
+        mutableStateOf(
+            if (memory?.latitude != null && memory.longitude != null) {
+                String.format(
+                    Locale.US,
+                    "Latitude: %.6f\nLongitude: %.6f",
+                    memory.latitude,
+                    memory.longitude
+                )
+            } else {
+                "No location added yet."
+            }
+        )
     }
     // Only show error messages after the user presses Save
     var showErrors by rememberSaveable { mutableStateOf(false) }
@@ -381,7 +392,13 @@ fun AddMemoryScreen(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp)
                     ) {
-                        Text("Use Location")
+                        Text(
+                            if (savedLatitude != null && savedLongitude != null) {
+                                "Update Location"
+                            } else {
+                                "Use Current Location"
+                            }
+                        )
                     }
                 }
             }
